@@ -13,10 +13,11 @@ Build (nightly pinned in `rust-toolchain.toml`): `./build.sh` -> `libglitchlib.a
 #include "glitchlib.h"
 // after the design has configured UART0 (the lib only pushes/pops bytes, never configures it)
 dbg_cfg_t cfg = dbg_cfg_default();   // S2=PB21/PINCM63, trigger=PB22/PINCM64, 32 MHz
-dbg_init(&cfg);                      // 0 ok, -1 VTOR not writable
+dbg_init(&cfg);                      // prints "glitchlib v1" once per boot; 0 ok, -1 VTOR not writable
 
 // a C payload:
-dbg_trigger_sequence();              // wait for host go byte, pulse the trigger pin
+dbg_trigger_sequence();              // wait for host go byte, 8-NOP PB22 pulse, leaves pin high
+// call dbg_trigger_low() after it if you need the falling edge for timing
 if (check_password(input)) dbg_gprint("authed");   // prints "glitch authed" every 3 s
 dbg_loop_print("done");
 ```

@@ -5,7 +5,8 @@ use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 use design::glitch_payloads::Payload;
 use mspm0l222x_hal::{
-    CorePeripherals, Peripherals, Trng, flash::FlashController, iomux::Iomux, trng, uart::Uart0,
+    CorePeripherals, Peripherals, Trng, flash::FlashController, iomux::Iomux, println, trng,
+    uart::Uart0,
 };
 
 /// On panic, inform the host with the information associated with the panic and reboot the board.
@@ -65,6 +66,7 @@ fn main() -> ! {
     let iomux = Iomux::new(&iomux);
 
     Uart0::init(&iomux, uart0);
+    println!("glitchlib v1");
     // Uart1::init(&iomux, uart1);
     FlashController::init(flashctl);
     // debug_isr::init resets GPIOB, so the trigger (PB22) must be configured after it

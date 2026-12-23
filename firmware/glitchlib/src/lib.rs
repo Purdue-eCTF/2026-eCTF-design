@@ -53,6 +53,8 @@ pub extern "C" fn dbg_cfg_default() -> DbgCfg {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn dbg_init(cfg: *const DbgCfg) -> i32 {
     let cfg = unsafe { &*cfg };
+    // One boot banner per reset: the host uses its presence to spot a reboot.
+    uart::write_bytes(b"glitchlib v1\r\n");
     timing::set_cpu_hz(cfg.cpu_hz);
     if cfg.power_on_gpiob != 0 {
         hw::gpiob_power_on();

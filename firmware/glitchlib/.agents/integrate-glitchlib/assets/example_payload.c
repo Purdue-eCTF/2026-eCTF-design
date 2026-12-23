@@ -14,7 +14,8 @@ void glitch_example(const uint32_t input[4])
     }
     dbg_puts("ready example\r\n");
 
-    dbg_trigger_sequence();              /* wait for host go byte, pulse trigger */
+    dbg_trigger_sequence();              /* wait for host go byte, 8-NOP pulse, leaves pin high */
+    /* dbg_trigger_low(); */             /* uncomment if the host measures the high time */
 
     /* ---- code under test: this is what the glitch should affect ---- */
     if (memcmp((const void *)secret, input, 16) == 0) {

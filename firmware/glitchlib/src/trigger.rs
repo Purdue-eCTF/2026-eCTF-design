@@ -7,18 +7,23 @@ use core::sync::atomic::{AtomicU32, Ordering};
 
 pub const DISABLED: u8 = 0xFF;
 
-/// Number of NOPs the pin stays high for (~2 us at 32 MHz).
-pub const TRIGGER_NOPS: usize = 64;
+/// Number of NOPs in the fixed trigger sled (~250 ns at 32 MHz).
+pub const TRIGGER_NOPS: usize = 8;
 
 static MASK: AtomicU32 = AtomicU32::new(0);
 
+/// Configure the trigger pin as a push-pull output and drive it low. Needs GPIOB powered
+/// (see `power_on_gpiob`).
 pub fn init(pincm: u8, pin: u8) {
     if pin == DISABLED {
         return;
     }
-    hw::connect_gpio(pincm, hw::Dir::Output, false);
+    // Clear the output level and enable the driver *before* connecting the pad, so the pin never sees a stale
+    // high level from the design's earlier GPIO state: it is low from the moment it is connected.
     hw::make_output_low(pin);
+    hw::connect_gpio(pincm, hw::Dir::Output, false);
     MASK.store(1 << pin, Ordering::Relaxed);
+    drive_low();
 }
 
 pub fn drive_high() {
@@ -41,20 +46,20 @@ fn run_fixed() {
             ".rept {nops}",
             "nop",
             ".endr",
-            "str {mask}, [{clr}]",
             nops = const TRIGGER_NOPS,
             mask = in(reg) MASK.load(Ordering::Relaxed),
             set = in(reg) hw::set_register(),
-            clr = in(reg) hw::clear_register(),
         );
     }
 }
 
-/// Drive the trigger low, wait for the host's go byte, raise the trigger, run the fixed sled, lower it.
-/// Does nothing but the wait if the trigger is disabled.
+/// Drive the trigger low, wait for the host's go byte, raise the trigger, run the fixed sled and return
+/// (pin still high). Does nothing but the wait if the trigger is disabled.
 ///
 /// The initial `drive_low` makes sure the pin starts low for every run, even if an earlier test left it high
-/// (e.g. `dbg_trigger_high`), so the host always sees a rising edge.
+/// (or the previous `dbg_trigger_sequence` left it high), so the host always sees a rising edge. The pin
+/// stays high after the sled so the code under test follows as closely as possible; call
+/// `dbg_trigger_low()` after the sequence if the next step needs the falling edge (e.g. edge timing).
 #[inline(never)]
 pub fn sequence() {
     drive_low();

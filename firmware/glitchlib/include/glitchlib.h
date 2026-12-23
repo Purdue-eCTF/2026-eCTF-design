@@ -53,7 +53,7 @@ void dbg_gprint(const char *msg) __attribute__((noreturn));
 /* Raise/lower the trigger pin directly. */
 void dbg_trigger_high(void);
 void dbg_trigger_low(void);
-/* Wait for the host go byte, pulse the trigger around a fixed NOP sled, return. */
+/* Wait for the host go byte, pulse the trigger around a fixed NOP sled, return (pin stays high). */
 void dbg_trigger_sequence(void);
 
 #ifdef __cplusplus
