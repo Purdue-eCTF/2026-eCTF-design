@@ -114,13 +114,14 @@ fn echo_until_exit(dump: &RegisterDump) {
     println!("\r\n[debug] exiting");
 }
 
-/// Read one digit right after [`PAYLOAD_BYTE`] (index into [`Payload::ALL`]), save that payload to flash and
-/// reset so it runs immediately. Meant to be driven by a script: send `0x10` then e.g. `b"2"`.
+/// Read one hex digit right after [`PAYLOAD_BYTE`] (index into [`Payload::ALL`]), save that payload to
+/// flash and reset so it runs immediately. Meant to be driven by a script: send `0x10` then e.g. `b"2"`
+/// or `b"a"`.
 fn select_payload(uart: &Uart0) {
     let payload = uart
         .read_byte()
         .ok()
-        .and_then(|b| (b as char).to_digit(10))
+        .and_then(|b| (b as char).to_digit(16))
         .and_then(|i| Payload::ALL.get(i as usize));
 
     let Some(payload) = payload else {

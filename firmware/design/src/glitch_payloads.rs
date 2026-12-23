@@ -41,10 +41,11 @@ pub enum Payload {
     Add,
     Triggered,
     Calibrate,
+    CalibrateUart,
 }
 
 impl Payload {
-    pub const ALL: [Payload; 10] = [
+    pub const ALL: [Payload; 11] = [
         Payload::Loop,
         Payload::LoopCmp,
         Payload::LoopCond,
@@ -55,6 +56,7 @@ impl Payload {
         Payload::Add,
         Payload::Triggered,
         Payload::Calibrate,
+        Payload::CalibrateUart,
     ];
 
     /// Payload used when nothing is saved in flash.
@@ -72,6 +74,7 @@ impl Payload {
             Payload::Add => "add",
             Payload::Triggered => "triggered",
             Payload::Calibrate => "calibrate",
+            Payload::CalibrateUart => "calibrate_uart",
         }
     }
 
@@ -104,6 +107,7 @@ impl Payload {
             Payload::Add => glitch_add(),
             Payload::Triggered => glitch_triggered(),
             Payload::Calibrate => glitch_calibrate(),
+            Payload::CalibrateUart => glitch_calibrate_uart(),
         }
     }
 }
@@ -334,6 +338,24 @@ fn glitch_triggered() -> ! {
 fn glitch_calibrate() -> ! {
     loop {
         trigger::sequence();
+        // `sequence()` leaves the pin high so it adds no extra trailing store in front of the
+        // code under test; close the measured window explicitly here.
+        trigger::drive_low();
+        println!("done");
+    }
+}
+
+/// Like [`glitch_calibrate`] but meant for Faultier's `trigger="uart_tx"` measurement: parks in
+/// `uart0().read_byte()` with PB22 low, waits a short deterministic delay after receiving a byte so
+/// PB22 rises cleanly after the stop bit, pulses PB22 high then low, and prints `done`.
+#[inline(never)]
+fn glitch_calibrate_uart() -> ! {
+    loop {
+        trigger::drive_low();
+        let _ = uart0().read_byte();
+        cortex_m::asm::delay(64);
+        trigger::drive_high();
+        trigger::drive_low();
         println!("done");
     }
 }
